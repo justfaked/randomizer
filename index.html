@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Randomizer - Wheel of Fortune</title>
+  <style>
+    :root {
+      --bg: #1a1a2e;
+      --surface: #16213e;
+      --primary: #0f3460;
+      --accent: #e94560;
+      --text: #eaeaea;
+      --text-muted: #a0a0b0;
+      --radius: 8px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      max-width: 1100px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      flex: 1;
+      min-width: 320px;
+      max-width: 480px;
+    }
+
+    .panel h2 {
+      font-size: 1.2rem;
+      margin-bottom: 1rem;
+      color: var(--text);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .input-group input[type="text"] {
+      flex: 1;
+    }
+
+    .input-group input[type="number"] {
+      width: 70px;
+    }
+
+    input, button {
+      font-size: 0.95rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--primary);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      background: var(--primary);
+      border: none;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: var(--accent);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-add {
+      background: var(--accent);
+    }
+
+    .btn-spin {
+      width: 100%;
+      padding: 0.75rem;
+      font-size: 1.1rem;
+      margin-top: 1rem;
+      background: var(--accent);
+    }
+
+    .btn-spin:hover {
+      background: #ff6b81;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .item-list {
+      list-style: none;
+      max-height: 260px;
+      overflow-y: auto;
+      margin-top: 0.75rem;
+    }
+
+    .item-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 0.75rem;
+      background: var(--bg);
+      border-radius: var(--radius);
+      margin-bottom: 0.4rem;
+    }
+
+    .item-list li .item-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .item-list li .item-weight {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin: 0 0.75rem;
+    }
+
+    .item-list li .btn-remove {
+      background: transparent;
+      color: var(--accent);
+      font-size: 1.2rem;
+      padding: 0 0.4rem;
+      line-height: 1;
+    }
+
+    .wheel-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    canvas {
+      max-width: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 30px rgba(233, 69, 96, 0.3);
+    }
+
+    .pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 30px solid var(--accent);
+      z-index: 10;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+    }
+
+    .result {
+      margin-top: 1.5rem;
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      min-height: 2rem;
+      color: var(--accent);
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 700px) {
+      .container {
+        flex-direction: column;
+        align-items: center;
+      }
+      .panel {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Randomizer</h1>
+  <p class="subtitle">Add items, spin the wheel, and let fate decide.</p>
+
+  <div class="container">
+    <!-- Input Panel -->
+    <div class="panel">
+      <h2>Items</h2>
+      <div class="toggle-row">
+        <input type="checkbox" id="weightToggle">
+        <label for="weightToggle">Enable weights</label>
+      </div>
+      <div class="input-group">
+        <input type="text" id="itemInput" placeholder="Item name" aria-label="Item name">
+        <input type="number" id="weightInput" placeholder="Wt" min="1" value="1" style="display:none;" aria-label="Weight">
+        <button class="btn-add" id="addBtn">Add</button>
+      </div>
+      <p class="hint">Press Enter to add quickly.</p>
+      <ul class="item-list" id="itemList"></ul>
+      <button class="btn-spin" id="spinBtn" disabled>Spin the Wheel</button>
+    </div>
+
+    <!-- Wheel Panel -->
+    <div class="panel">
+      <h2>Wheel of Fortune</h2>
+      <div class="wheel-container">
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" width="380" height="380"></canvas>
+      </div>
+      <div class="result" id="result"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const itemInput = document.getElementById("itemInput");
+      const weightInput = document.getElementById("weightInput");
+      const weightToggle = document.getElementById("weightToggle");
+      const addBtn = document.getElementById("addBtn");
+      const spinBtn = document.getElementById("spinBtn");
+      const itemList = document.getElementById("itemList");
+      const resultEl = document.getElementById("result");
+      const canvas = document.getElementById("wheelCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let items = [];
+      let spinning = false;
+      let currentAngle = 0;
+
+      const COLORS = [
+        "#e94560", "#0f3460", "#533483", "#1fab89",
+        "#f0a500", "#1b1a17", "#e23e57", "#4a47a3",
+        "#11999e", "#d63447", "#6c5ce7", "#00b894",
+        "#fd79a8", "#636e72", "#2d3436", "#a29bfe"
+      ];
+
+      weightToggle.addEventListener("change", () => {
+        weightInput.style.display = weightToggle.checked ? "block" : "none";
+      });
+
+      function addItem() {
+        const name = itemInput.value.trim();
+        if (!name) return;
+        const weight = weightToggle.checked ? Math.max(1, parseInt(weightInput.value) || 1) : 1;
+        items.push({ name, weight });
+        itemInput.value = "";
+        weightInput.value = "1";
+        itemInput.focus();
+        renderList();
+        drawWheel();
+        updateSpinBtn();
+      }
+
+      addBtn.addEventListener("click", addItem);
+      itemInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addItem();
+      });
+      weightInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addItem();
+      });
+
+      function removeItem(index) {
+        items.splice(index, 1);
+        renderList();
+        drawWheel();
+        updateSpinBtn();
+      }
+
+      function renderList() {
+        itemList.innerHTML = "";
+        items.forEach((item, i) => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <span class="item-name">${escapeHtml(item.name)}</span>
+            ${item.weight > 1 ? `<span class="item-weight">x${item.weight}</span>` : ""}
+            <button class="btn-remove" aria-label="Remove">&times;</button>
+          `;
+          li.querySelector(".btn-remove").addEventListener("click", () => removeItem(i));
+          itemList.appendChild(li);
+        });
+      }
+
+      function updateSpinBtn() {
+        spinBtn.disabled = items.length < 2 || spinning;
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function totalWeight() {
+        return items.reduce((sum, item) => sum + item.weight, 0);
+      }
+
+      function drawWheel(highlightIndex = -1) {
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const radius = Math.min(cx, cy) - 10;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (items.length === 0) {
+          ctx.fillStyle = "#16213e";
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#a0a0b0";
+          ctx.font = "16px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Add items to begin", cx, cy);
+          return;
+        }
+
+        const total = totalWeight();
+        let startAngle = currentAngle;
+
+        items.forEach((item, i) => {
+          const sliceAngle = (item.weight / total) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, startAngle, startAngle + sliceAngle);
+          ctx.closePath();
+          ctx.fillStyle = COLORS[i % COLORS.length];
+          if (highlightIndex === i) {
+            ctx.fillStyle = "#ffdd57";
+          }
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.2)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Label
+          const midAngle = startAngle + sliceAngle / 2;
+          const labelRadius = radius * 0.65;
+          const lx = cx + Math.cos(midAngle) * labelRadius;
+          const ly = cy + Math.sin(midAngle) * labelRadius;
+
+          ctx.save();
+          ctx.translate(lx, ly);
+          ctx.rotate(midAngle);
+          ctx.fillStyle = "#fff";
+          ctx.font = "bold 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const maxChars = Math.max(4, Math.floor(sliceAngle * radius / 14));
+          let label = item.name;
+          if (label.length > maxChars) {
+            label = label.substring(0, maxChars - 1) + "\u2026";
+          }
+          ctx.fillText(label, 0, 0);
+          ctx.restore();
+
+          startAngle += sliceAngle;
+        });
+
+        // Center circle
+        ctx.beginPath();
+        ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+        ctx.fillStyle = var_bg();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,0.3)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      function var_bg() {
+        return "#1a1a2e";
+      }
+
+      function getWinnerIndex(angle) {
+        const total = totalWeight();
+        // The pointer is at the top (3*PI/2 from standard angle)
+        // Normalize the angle so we can figure out which slice is at the pointer
+        let pointerAngle = (Math.PI * 1.5 - angle) % (Math.PI * 2);
+        if (pointerAngle < 0) pointerAngle += Math.PI * 2;
+
+        let cumulative = 0;
+        for (let i = 0; i < items.length; i++) {
+          cumulative += (items[i].weight / total) * Math.PI * 2;
+          if (pointerAngle < cumulative) return i;
+        }
+        return items.length - 1;
+      }
+
+      function spinWheel() {
+        if (items.length < 2 || spinning) return;
+        spinning = true;
+        updateSpinBtn();
+        resultEl.textContent = "";
+
+        // Pick a random winner based on weights
+        const total = totalWeight();
+        let rand = Math.random() * total;
+        let winnerIndex = 0;
+        for (let i = 0; i < items.length; i++) {
+          rand -= items[i].weight;
+          if (rand <= 0) {
+            winnerIndex = i;
+            break;
+          }
+        }
+
+        // Calculate the target angle so the winner is under the pointer
+        let cumulativeBefore = 0;
+        for (let i = 0; i < winnerIndex; i++) {
+          cumulativeBefore += items[i].weight / total;
+        }
+        const winnerFraction = items[winnerIndex].weight / total;
+        // Random position within the winning slice
+        const targetFraction = cumulativeBefore + winnerFraction * (0.2 + Math.random() * 0.6);
+        // Pointer is at top (270 degrees = 3PI/2)
+        // We want: (3PI/2 - finalAngle) mod 2PI = targetFraction * 2PI
+        const targetAngle = Math.PI * 1.5 - targetFraction * Math.PI * 2;
+
+        // Add multiple full rotations for dramatic effect
+        const fullSpins = 5 + Math.floor(Math.random() * 3);
+        const finalAngle = targetAngle + fullSpins * Math.PI * 2;
+        const startAngle = currentAngle;
+        const totalRotation = finalAngle - startAngle;
+
+        const duration = 4000 + Math.random() * 1000;
+        const startTime = performance.now();
+
+        function easeOutCubic(t) {
+          return 1 - Math.pow(1 - t, 3);
+        }
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(elapsed / duration, 1);
+          const eased = easeOutCubic(t);
+
+          currentAngle = startAngle + totalRotation * eased;
+          drawWheel();
+
+          if (t < 1) {
+            requestAnimationFrame(animate);
+          } else {
+            currentAngle = currentAngle % (Math.PI * 2);
+            spinning = false;
+            updateSpinBtn();
+            drawWheel(winnerIndex);
+            resultEl.textContent = `\uD83C\uDF89 ${items[winnerIndex].name}`;
+          }
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      spinBtn.addEventListener("click", spinWheel);
+
+      // Initial draw
+      drawWheel();
+    })();
+  </script>
+</body>
+</html>
